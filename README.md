@@ -14,8 +14,6 @@ This repository contains the data-construction code, estimation code, figure cod
 
 It builds individual wave-to-wave transitions from a household panel and merges them, by wave and sector, with a firm expectations survey and industry-matched macroeconomic series.
 
-> **Status:** research in progress. The code is complete and runs end to end, but no results are reported in this README. Treat all estimates as conditional associations, not causal effects (see [Limitations](#8-limitations-and-things-to-check)).
-
 ### Research question
 
 How do forward-looking business inflation expectations, perceived cost pressures and expectation uncertainty, alongside realised industry-level price and output shocks, affect worker-level mobility across employment formality tiers, occupational skill tiers and industries in India?
@@ -37,10 +35,8 @@ How do forward-looking business inflation expectations, perceived cost pressures
 | Source | What it provides | Coverage | Access |
 |---|---|---|---|
 | **CMIE Consumer Pyramids Household Survey (CPHS)** | Individual employment arrangement, occupation (NCO), industry (NIC), income, demographics, survey weights | Waves 25–37 (Jan–Apr 2022 to Jan–Apr 2026), three four-month waves per year | Proprietary. **Not included** in this repository. |
-| **Business Inflation Expectations Survey (BIES)**, Misra Centre for Financial Markets and Economy, IIMA | Monthly firm survey: profit margins (Q1), sales (Q2), current unit-cost change (Q3), 12-month-ahead unit-cost expectation as a binned distribution (Q4), 12-month-ahead CPI expectation (Q5) | Monthly from May 2017; aggregated here to CPHS waves | Monthly summary reports are public on the IIMA website. The micro-level file used here (`BIES.csv`) is **not included**. |
-| **RBI Database on Indian Economy (DBIE)** | CPI (all, food, miscellaneous), IIP by use/activity, non-food bank credit by sector, WPI | Year-on-year series, matched to waves | Public. The assembled file `YoY_BIES_substitutes_full.csv` is **not included**. |
-
-**Wave definition.** `WAVE_NO = 3 × (year − 2014) + ceil(month / 4)`, so Wave 25 = Jan–Apr 2022 and Wave 37 = Jan–Apr 2026. BIES months are averaged within each wave.
+| **Business Inflation Expectations Survey (BIES)**, Misra Centre for Financial Markets and Economy, IIMA | Monthly firm survey: profit margins (Q1), sales (Q2), current unit-cost change (Q3), 12-month-ahead unit-cost expectation as a binned distribution (Q4), 12-month-ahead CPI expectation (Q5) | Monthly from May 2017; aggregated here to CPHS waves | Monthly summary reports are public on the IIMA website. |
+| **CMIE Economic Outlook** | CPI (all, food, miscellaneous), IIP by use/activity, non-food bank credit by sector, WPI | Year-on-year series, matched to waves | Public. |
 
 **Important:** BIES and CPHS are **not linked at the firm–worker level**. The match is by wave and broad sector, so BIES variables measure manufacturing firms' expectations in general, not those of a worker's own employer.
 
@@ -48,35 +44,23 @@ How do forward-looking business inflation expectations, perceived cost pressures
 
 ## 3. Repository structure
 
-```
-.
-├── cleaning.do                 # Stata: builds the analysis panel and the minimal CSV for R
-├── analysis.do                 # Stata: descriptives, Designs A–C, robustness, attrition test, tables
-├── analysis.R                  # R: six publication figures from Fig_Data_Minimal.csv
-├── main.tex                    # Research question, operationalisation, hypotheses H1–H4
-├── research_paper_draft.tex    # Reference draft: Introduction, Literature Review, Conclusion
-├── writing_sample_3.tex        # Earlier writing sample (industry-switch design)
-├── references.bib              # Bibliography
-├── READING_LIST.md             # Annotated list of papers still to read
+
+```text
+├── codes/
+│   ├── cleaning.do                 # Stata: builds the analysis panel and the minimal CSV for R
+│   ├── analysis.do                 # Stata: descriptives, Designs A–C, robustness, attrition test, tables
+│   └── analysis.R                  # R: six publication figures from Fig_Data_Minimal.csv
 └── README.md
 ```
-
-Data files and generated outputs are expected in the folders below. They are not tracked.
-
-```
-Panels/   CPHS_panel.dta, BIES_substitutes.dta, BIES_wave_level.dta, SIP_analysis.dta, Fig_Data_Minimal.csv
-Output/   Tables_TEX/, Tables_RTF/, Paper_Figures/
-```
-
 ---
 
 ## 4. Pipeline
 
 ```
 CPHS panel (.dta) ─┐
-BIES.csv ──────────┼─> cleaning.do ─> SIP_analysis.dta ─> analysis.do ─> Tables (.tex, .rtf)
-RBI DBIE .csv ─────┘        │
-                            └─> Fig_Data_Minimal.csv ─> analysis.R ─> Figures (.png)
+BIES ──────────┼─> cleaning.do ─> analysis.do ─> Tables (.tex, .rtf)
+CMIE Economic Outlook ─────┘        │
+                            └─> analysis.R ─> Figures (.png)
 ```
 
 ### 4.1 `cleaning.do`
@@ -84,7 +68,7 @@ RBI DBIE .csv ─────┘        │
 | Part | Task |
 |---|---|
 | 1 | Clean the CPHS panel: drop emigrated/immigrated members, individuals who are always out of the workforce, and negative income entries |
-| 2 | Prepare RBI macro series; build 1- and 2-wave lags at wave level |
+| 2 | Prepare macro series; build 1- and 2-wave lags at wave level |
 | 3 | Process BIES: strip percent signs, compute wave-level weighted means and the uncertainty measure, lag once and twice |
 | 4 | Merge CPHS, BIES and macro data; build **industry-matched** `IIP_INDUSTRY`, `CREDIT_INDUSTRY`, `WPI_INPUT` by NIC division |
 | 5 | `WORK_CATEGORY`: 1 Formal salaried, 2 Self-employed, 3 Informal/casual, 4 Unemployed, 5 Out of workforce |
@@ -121,7 +105,7 @@ Requires `data.table`, `ggplot2`, `scales`, `grid`.
 
 | Figure | Content |
 |---|---|
-| Fig 1 | Realised macro series (RBI) and BIES expectations/uncertainty, 2022–2026 |
+| Fig 1 | Realised macro series and BIES expectations/uncertainty, 2022–2026 |
 | Fig 2 | Labour-force composition across formality tiers by wave |
 | Fig 3 | Wave-to-wave mobility and industry-switching rates |
 | Fig 4 | BIES cost expectations and uncertainty vs manufacturing mobility (binned) |
@@ -140,14 +124,11 @@ Null in all cases: no expectation- or shock-driven reallocation (H₀: β = 0). 
 | **H2** | B | Manufacturing (NIC 10–33) | Lagged BIES forward cost expectation, its dispersion, business CPI expectation | Same signs as H1, beyond realised manufacturing conditions |
 | **H3** | C | Manufacturing | BIES × prior contract type, State × Wave FE | Larger effects for self-employed and informal/casual workers than for formal salaried workers |
 | **H4** | Robustness | Manufacturing / all | Backward perceptions, future lead, sector interaction | Forward effect survives backward perceptions, lead ≈ 0, concentrated in manufacturing |
-
-Full statements are in `main.tex`.
-
 ---
 
 ## 6. How to reproduce
 
-1. Obtain the CPHS extract, `BIES.csv` and the assembled RBI series (see [Data](#2-data)).
+1. Obtain the CPHS extract, BIES and the assembled Macro series.
 2. Edit the path globals at the top of `cleaning.do` and `analysis.do`, and the paths at the top of `analysis.R`. They currently point to a local Windows directory.
    ```stata
    global CPHS  "…/CPHS/output"
@@ -190,17 +171,17 @@ Full statements are in `main.tex`.
 
 These are properties of the current design and code that should be stated in the paper and, where possible, addressed.
 
-1. **No firm–worker link.** Exposure to BIES is measured with error, which biases coefficients toward zero.
-2. **Very few independent time points.** BIES variables vary only by wave. After lags, the expectation coefficients in Design B are identified from roughly a dozen wave-level observations, yet Design B includes about ten wave-level regressors plus seasonal effects and industry trends. Collinearity and overfitting are real risks. Clustering by individual and industry does not account for wave-level serial correlation. Consider wave-level inference, wild-cluster bootstrap, or a smaller specification.
-3. **`q4_sd` mixes two things.** It is the standard deviation of the *pooled* binned distribution. If the bin shares are average individual probabilities (as IIMA describes), this combines average within-firm uncertainty and cross-firm disagreement. IIMA's published uncertainty measure is the square root of the *average individual variance*, which is not the same. Label the measure accordingly or construct both.
-4. **Midpoint assumptions.** Open-ended bins are assigned −2% and 12% by assumption. Test sensitivity to these values.
-5. **Outcome overlap.** Because Unemployed (4) and Out of workforce (5) rank below the employed categories, `WORK_DOWNWARD_MOB` includes exits from employment and overlaps with `JOB_LOSS`. The "pure" and "joint" variables are defined only for continuously employed workers. Moves between categories 4 and 5 also count as upward or downward.
-6. **`JOB_LOSS` is not involuntary separation.** It includes retirement, study and household work.
-7. **Ranking of self-employment.** Self-employment is ranked above informal work. Formal-to-self-employed moves are therefore coded as downward.
-8. **Horizon mismatch.** BIES expectations are 12-month-ahead, but CPHS waves are four months apart.
-9. **Real-income deflator** is a cumulative index built from year-on-year CPI inflation scaled by 4/12. It is an approximation.
-10. **Attrition.** The next-wave attrition test is a first check, not a correction.
-11. **Hard-coded paths** should be replaced with relative paths before publishing.
+1. **No firm–worker link.** Exposure to BIES is measured at the wave/aggregate level rather than matched to employers, introducing measurement error that biases coefficients toward zero.
+2. **Very few independent time points.** BIES variables vary only by wave. After lags, the expectation coefficients in Design B are identified from roughly a dozen wave-level observations, yet Design B includes about ten wave-level regressors plus seasonal effects and industry trends. Collinearity and overfitting are real risks. Clustering by individual and industry does not account for wave-level serial correlation; consider wave-level inference, wild-cluster bootstrap, or a smaller specification.
+3. **`q4_sd` mixes two things.** It is the standard deviation of the *pooled* binned distribution. If the bin shares are average individual probabilities (as IIMA describes), this combines average within-firm uncertainty and cross-firm disagreement. IIMA's published uncertainty measure is the square root of the *average individual variance*, which is not the same—label the measure accordingly or construct both.
+4. **Midpoint assumptions.** Open-ended bins are assigned -2% and 12% by assumption; test sensitivity to these bounds.
+5. **Outcome overlap.** Because Unemployed (4) and Out of workforce (5) rank below the employed categories, `WORK_DOWNWARD_MOB` includes exits from employment and overlaps with `JOB_LOSS`. The "pure" and "joint" variables are defined only for continuously employed workers, and moves between categories 4 and 5 also count as upward or downward.
+6. **`JOB_LOSS` is not involuntary separation.** It includes retirement, study, and household work.
+7. **Ranking of self-employment.** Self-employment is ranked above informal work, so formal-to-self-employed moves are coded as downward.
+8. **Horizon mismatch.** BIES expectations are 12-month-ahead, whereas CPHS waves are four months apart.
+9. **Real-income deflator.** Built as a cumulative index from year-on-year CPI inflation scaled by 4/12, which is an approximation.
+10. **Attrition.** The next-wave attrition test is a diagnostic check for selective dropout, not a correction (e.g., inverse-probability weighting or Lee/Manski bounds if attrition is non-random).
+11. **Paths and reproducibility.** Replace any remaining hard-coded local paths with relative paths (or a single config header) before public release.
 
 ---
 
@@ -208,16 +189,10 @@ These are properties of the current design and code that should be stated in the
 
 Code in this repository is released for transparency and replication. CPHS data are licensed by CMIE and cannot be redistributed; BIES micro-data and the assembled macro file are not included. No individual-level data are stored here.
 
-## 10. Citation
-
-If you use this code, please cite:
-
-> Venkatesh, S. (2026). *Examining Labour Market Shifts Amidst Changing Household and Business Inflation Expectations.* Working paper, Ahmedabad University / IIM Ahmedabad.
-
-## 11. Acknowledgements
+## 10. Acknowledgements
 
 Prof. Namrata Chindarkar (JSW School of Public Policy, IIM Ahmedabad) for guidance, and the Misra Centre for Financial Markets and Economy, IIM Ahmedabad, for the Business Inflation Expectations Survey.
 
-## 12. Contact
+## 11. Contact
 
-Srijayalakshmi Venkatesh, MS Economics, Ahmedabad University. Add email or LinkedIn here.
+Srijayalakshmi Venkatesh, MS Economics, Ahmedabad University — srijayalakshmi.v@ahduni.edu.in · srijayalakshmi.venkatesh@gmail.com
